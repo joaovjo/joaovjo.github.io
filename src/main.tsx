@@ -7,6 +7,7 @@
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@/src/globals.css";
 import { App } from "@/src/pages/App";
 
 const elem = document.getElementById("root")!;

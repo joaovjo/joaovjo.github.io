@@ -7,7 +7,7 @@
   "menuAccent": "bold",
   "tailwind": {
     "config": "",
-    "css": "@/app/globals.css",
+    "css": "src/globals.css",
     "baseColor": "zinc",
     "cssVariables": true,
     "prefix": ""
