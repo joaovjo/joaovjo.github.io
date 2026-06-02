@@ -1,71 +1,29 @@
-import React, { useState, useEffect } from "react";
-import { getMarkdownHtml, getUiJson } from "@/src/macros/markdown-macro.ts" with { type: "macro" };
+import React, { use } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MarkdownPlayground } from "./markdown-playground";
+import { PortfolioContext } from "@/context/portfolio-context";
 
 export function App() {
-  // Pre-load all compiled HTML sections and UI strings at compile-time using Bun macros!
-  const portfolioData = {
-    en: {
-      profile: getMarkdownHtml("en", "profile"),
-      experience: getMarkdownHtml("en", "experience"),
-      skills: getMarkdownHtml("en", "skills"),
-      education: getMarkdownHtml("en", "education"),
-      ui: getUiJson("en"),
-    },
-    "pt-BR": {
-      profile: getMarkdownHtml("pt-BR", "profile"),
-      experience: getMarkdownHtml("pt-BR", "experience"),
-      skills: getMarkdownHtml("pt-BR", "skills"),
-      education: getMarkdownHtml("pt-BR", "education"),
-      ui: getUiJson("pt-BR"),
-    },
-  };
+  // Consume PortfolioContext using React 19's native use() hook!
+  const context = use(PortfolioContext);
+  if (!context) {
+    throw new Error("PortfolioContext must be used within a PortfolioProvider");
+  }
 
-  // State Management
-  const [lang, setLang] = useState<"en" | "pt-BR">("pt-BR");
-  const [darkMode, setDarkMode] = useState<boolean>(true);
-  const [showPlayground, setShowPlayground] = useState<boolean>(false);
-
-  // Initialize lang and theme preferences
-  useEffect(() => {
-    // 1. Language detection
-    const savedLang = localStorage.getItem("lang") as "en" | "pt-BR" | null;
-    if (savedLang && (savedLang === "en" || savedLang === "pt-BR")) {
-      setLang(savedLang);
-    } else {
-      const browserLang = navigator.language;
-      setLang(browserLang.startsWith("pt") ? "pt-BR" : "en");
-    }
-
-    // 2. Dark mode detection
-    const savedDarkMode = localStorage.getItem("darkMode");
-    if (savedDarkMode) {
-      setDarkMode(savedDarkMode === "true");
-    } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      setDarkMode(prefersDark);
-    }
-  }, []);
-
-  // Update HTML elements on dark mode changes
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-    localStorage.setItem("darkMode", String(darkMode));
-  }, [darkMode]);
+  const {
+    lang,
+    setLang,
+    darkMode,
+    setDarkMode,
+    showPlayground,
+    setShowPlayground,
+    current,
+  } = context;
 
   const toggleLanguage = () => {
-    const nextLang = lang === "en" ? "pt-BR" : "en";
-    setLang(nextLang);
-    localStorage.setItem("lang", nextLang);
+    setLang(lang === "en" ? "pt-BR" : "en");
   };
-
-  const current = portfolioData[lang];
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300 relative overflow-hidden pb-12">

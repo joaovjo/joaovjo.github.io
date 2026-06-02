@@ -8,12 +8,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/src/globals.css";
+import { PortfolioProvider } from "@/context/portfolio-context";
 import { App } from "@/src/pages/App";
 
 const elem = document.getElementById("root")!;
 const app = (
   <StrictMode>
-    <App />
+    <PortfolioProvider>
+      <App />
+    </PortfolioProvider>
   </StrictMode>
 );
 
