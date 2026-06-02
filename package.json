@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --watch api/index.ts",
     "start": "NODE_ENV=production bun api/index.ts",
-    "build": "bun run build.ts"
+    "build": "bun run scripts/build.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
