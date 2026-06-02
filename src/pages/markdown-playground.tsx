@@ -4,12 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 
-interface APITesterProps {
+interface MarkdownPlaygroundProps {
   currentLang: "en" | "pt-BR";
   onClose: () => void;
 }
 
-export function APITester({ currentLang, onClose }: APITesterProps) {
+export function MarkdownPlayground({ currentLang, onClose }: MarkdownPlaygroundProps) {
   // Pre-load all raw markdown and compiled HTML at build-time using macros!
   const sectionsData = {
     en: {

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { getMarkdownHtml, getUiJson } from "@/src/macros/markdown-macro.ts" with { type: "macro" };
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { MarkdownPlayground } from "./markdown-playground";
 
 export function App() {
   // Pre-load all compiled HTML sections and UI strings at compile-time using Bun macros!
@@ -176,7 +177,7 @@ export function App() {
 
       {/* Compile-Time Markdown Showcase Modal */}
       {showPlayground && (
-        <APITester currentLang={lang} onClose={() => setShowPlayground(false)} />
+        <MarkdownPlayground currentLang={lang} onClose={() => setShowPlayground(false)} />
       )}
     </div>
   );
