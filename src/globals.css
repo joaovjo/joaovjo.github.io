@@ -4,209 +4,211 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: hsl(0 0% 100%);
-  --foreground: hsl(240 10% 3.9%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(240 10% 3.9%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(240 10% 3.9%);
-  --primary: hsl(240 5.9% 10%);
-  --primary-foreground: hsl(0 0% 98%);
-  --secondary: hsl(240 4.8% 95.9%);
-  --secondary-foreground: hsl(240 5.9% 10%);
-  --muted: hsl(240 4.8% 95.9%);
-  --muted-foreground: hsl(240 3.8% 46.1%);
-  --accent: hsl(240 4.8% 95.9%);
-  --accent-foreground: hsl(240 5.9% 10%);
-  --destructive: hsl(0 84.2% 60.2%);
-  --destructive-foreground: hsl(0 0% 98%);
-  --border: hsl(240 5.9% 90%);
-  --input: hsl(240 5.9% 90%);
-  --ring: hsl(240 5.9% 10%);
-  --radius: 0.6rem;
+	--background: hsl(0 0% 100%);
+	--foreground: hsl(240 10% 3.9%);
+	--card: hsl(0 0% 100%);
+	--card-foreground: hsl(240 10% 3.9%);
+	--popover: hsl(0 0% 100%);
+	--popover-foreground: hsl(240 10% 3.9%);
+	--primary: hsl(240 5.9% 10%);
+	--primary-foreground: hsl(0 0% 98%);
+	--secondary: hsl(240 4.8% 95.9%);
+	--secondary-foreground: hsl(240 5.9% 10%);
+	--muted: hsl(240 4.8% 95.9%);
+	--muted-foreground: hsl(240 3.8% 46.1%);
+	--accent: hsl(240 4.8% 95.9%);
+	--accent-foreground: hsl(240 5.9% 10%);
+	--destructive: hsl(0 84.2% 60.2%);
+	--destructive-foreground: hsl(0 0% 98%);
+	--border: hsl(240 5.9% 90%);
+	--input: hsl(240 5.9% 90%);
+	--ring: hsl(240 5.9% 10%);
+	--radius: 0.6rem;
 }
 
 .dark {
-  --background: hsl(240 10% 3.9%);
-  --foreground: hsl(0 0% 98%);
-  --card: hsl(240 10% 3.9%);
-  --card-foreground: hsl(0 0% 98%);
-  --popover: hsl(240 10% 3.9%);
-  --popover-foreground: hsl(0 0% 98%);
-  --primary: hsl(0 0% 98%);
-  --primary-foreground: hsl(240 5.9% 10%);
-  --secondary: hsl(240 3.7% 15.9%);
-  --secondary-foreground: hsl(0 0% 98%);
-  --muted: hsl(240 3.7% 15.9%);
-  --muted-foreground: hsl(240 5% 64.9%);
-  --accent: hsl(240 3.7% 15.9%);
-  --accent-foreground: hsl(0 0% 98%);
-  --destructive: hsl(0 62.8% 30.6%);
-  --destructive-foreground: hsl(0 0% 98%);
-  --border: hsl(240 3.7% 15.9%);
-  --input: hsl(240 3.7% 15.9%);
-  --ring: hsl(240 4.9% 83.9%);
+	--background: hsl(240 10% 3.9%);
+	--foreground: hsl(0 0% 98%);
+	--card: hsl(240 10% 3.9%);
+	--card-foreground: hsl(0 0% 98%);
+	--popover: hsl(240 10% 3.9%);
+	--popover-foreground: hsl(0 0% 98%);
+	--primary: hsl(0 0% 98%);
+	--primary-foreground: hsl(240 5.9% 10%);
+	--secondary: hsl(240 3.7% 15.9%);
+	--secondary-foreground: hsl(0 0% 98%);
+	--muted: hsl(240 3.7% 15.9%);
+	--muted-foreground: hsl(240 5% 64.9%);
+	--accent: hsl(240 3.7% 15.9%);
+	--accent-foreground: hsl(0 0% 98%);
+	--destructive: hsl(0 62.8% 30.6%);
+	--destructive-foreground: hsl(0 0% 98%);
+	--border: hsl(240 3.7% 15.9%);
+	--input: hsl(240 3.7% 15.9%);
+	--ring: hsl(240 4.9% 83.9%);
 }
 
 * {
-  border-color: var(--border);
+	border-color: var(--border);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  transition: background-color 0.3s ease, color 0.3s ease;
+	background-color: var(--background);
+	color: var(--foreground);
+	font-family: "Inter", system-ui, -apple-system, sans-serif;
+	transition:
+		background-color 0.3s ease,
+		color 0.3s ease;
 }
 
 /* Glassmorphism utility classes */
 .glass {
-  background: rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+	background: rgba(255, 255, 255, 0.45);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .dark .glass {
-  background: rgba(20, 20, 25, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+	background: rgba(20, 20, 25, 0.55);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 /* Beautiful custom typography for compiled Markdown content */
 .markdown-content {
-  h1 {
-    font-size: 2.25rem;
-    font-weight: 800;
-    color: var(--color-zinc-900);
-    margin-bottom: 0.5rem;
-    letter-spacing: -0.025em;
-  }
-  
-  .dark & h1 {
-    color: var(--color-zinc-50);
-  }
+	h1 {
+		font-size: 2.25rem;
+		font-weight: 800;
+		color: var(--color-zinc-900);
+		margin-bottom: 0.5rem;
+		letter-spacing: -0.025em;
+	}
 
-  h2 {
-    font-size: 1.25rem;
-    font-weight: 500;
-    color: var(--color-zinc-500);
-    margin-bottom: 1.5rem;
-  }
+	.dark & h1 {
+		color: var(--color-zinc-50);
+	}
 
-  .dark & h2 {
-    color: var(--color-zinc-400);
-  }
+	h2 {
+		font-size: 1.25rem;
+		font-weight: 500;
+		color: var(--color-zinc-500);
+		margin-bottom: 1.5rem;
+	}
 
-  h3 {
-    font-size: 1.35rem;
-    font-weight: 600;
-    color: var(--color-zinc-900);
-    margin-top: 1.75rem;
-    margin-bottom: 0.5rem;
-  }
+	.dark & h2 {
+		color: var(--color-zinc-400);
+	}
 
-  .dark & h3 {
-    color: var(--color-zinc-100);
-  }
+	h3 {
+		font-size: 1.35rem;
+		font-weight: 600;
+		color: var(--color-zinc-900);
+		margin-top: 1.75rem;
+		margin-bottom: 0.5rem;
+	}
 
-  h4 {
-    font-size: 1.1rem;
-    font-weight: 500;
-    color: var(--color-zinc-800);
-    margin-top: 1.25rem;
-    margin-bottom: 0.5rem;
-  }
+	.dark & h3 {
+		color: var(--color-zinc-100);
+	}
 
-  .dark & h4 {
-    color: var(--color-zinc-200);
-  }
+	h4 {
+		font-size: 1.1rem;
+		font-weight: 500;
+		color: var(--color-zinc-800);
+		margin-top: 1.25rem;
+		margin-bottom: 0.5rem;
+	}
 
-  p {
-    color: var(--color-zinc-600);
-    line-height: 1.625;
-    margin-bottom: 1rem;
-  }
+	.dark & h4 {
+		color: var(--color-zinc-200);
+	}
 
-  .dark & p {
-    color: var(--color-zinc-300);
-  }
+	p {
+		color: var(--color-zinc-600);
+		line-height: 1.625;
+		margin-bottom: 1rem;
+	}
 
-  ul {
-    list-style-type: disc;
-    padding-left: 1.5rem;
-    margin-bottom: 1.25rem;
-    color: var(--color-zinc-600);
-  }
+	.dark & p {
+		color: var(--color-zinc-300);
+	}
 
-  .dark & ul {
-    color: var(--color-zinc-300);
-  }
+	ul {
+		list-style-type: disc;
+		padding-left: 1.5rem;
+		margin-bottom: 1.25rem;
+		color: var(--color-zinc-600);
+	}
 
-  li {
-    line-height: 1.625;
-    margin-bottom: 0.35rem;
-  }
+	.dark & ul {
+		color: var(--color-zinc-300);
+	}
 
-  a {
-    color: var(--color-zinc-900);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    font-weight: 600;
-    transition: color 0.2s ease;
-  }
+	li {
+		line-height: 1.625;
+		margin-bottom: 0.35rem;
+	}
 
-  .dark & a {
-    color: var(--color-zinc-50);
-  }
+	a {
+		color: var(--color-zinc-900);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+		font-weight: 600;
+		transition: color 0.2s ease;
+	}
 
-  a:hover {
-    color: var(--color-zinc-600);
-  }
+	.dark & a {
+		color: var(--color-zinc-50);
+	}
 
-  .dark & a:hover {
-    color: var(--color-zinc-300);
-  }
+	a:hover {
+		color: var(--color-zinc-600);
+	}
 
-  hr {
-    border-color: var(--color-zinc-200);
-    margin: 1.75rem 0;
-  }
+	.dark & a:hover {
+		color: var(--color-zinc-300);
+	}
 
-  .dark & hr {
-    border-color: var(--color-zinc-800);
-  }
+	hr {
+		border-color: var(--color-zinc-200);
+		margin: 1.75rem 0;
+	}
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1.5rem 0;
-    text-align: left;
-    font-size: 0.875rem;
-  }
+	.dark & hr {
+		border-color: var(--color-zinc-800);
+	}
 
-  th {
-    border-bottom: 2px solid var(--color-zinc-200);
-    padding-bottom: 0.75rem;
-    font-weight: 600;
-    color: var(--color-zinc-900);
-  }
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		margin: 1.5rem 0;
+		text-align: left;
+		font-size: 0.875rem;
+	}
 
-  .dark & th {
-    border-bottom: 2px solid var(--color-zinc-800);
-    color: var(--color-zinc-100);
-  }
+	th {
+		border-bottom: 2px solid var(--color-zinc-200);
+		padding-bottom: 0.75rem;
+		font-weight: 600;
+		color: var(--color-zinc-900);
+	}
 
-  td {
-    padding: 0.75rem 0.5rem 0.75rem 0;
-    border-bottom: 1px solid var(--color-zinc-100);
-    color: var(--color-zinc-600);
-    vertical-align: top;
-  }
+	.dark & th {
+		border-bottom: 2px solid var(--color-zinc-800);
+		color: var(--color-zinc-100);
+	}
 
-  .dark & td {
-    border-bottom: 1px solid var(--color-zinc-900);
-    color: var(--color-zinc-300);
-  }
+	td {
+		padding: 0.75rem 0.5rem 0.75rem 0;
+		border-bottom: 1px solid var(--color-zinc-100);
+		color: var(--color-zinc-600);
+		vertical-align: top;
+	}
+
+	.dark & td {
+		border-bottom: 1px solid var(--color-zinc-900);
+		color: var(--color-zinc-300);
+	}
 }

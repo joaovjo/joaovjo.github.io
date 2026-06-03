@@ -1,22 +1,21 @@
 {
-  "meta": {
-    "title": "João Vitor de Jesus Oliveira - Software Developer",
-    "description": "Junior Software Developer with experience in PHP, Laravel, Django, Python, Docker, and REST APIs. Professional portfolio and resume."
-  },
-  "sections": {
-    "summary": "Professional Summary",
-    "skills": "Technical Skills",
-    "experience": "Professional Experience",
-    "education": "Education & Certifications"
-  },
-  "actions": {
-    "downloadPdf": "Download PDF",
-    "switchLang": "Português",
-    "lightMode": "Light Mode",
-    "darkMode": "Dark Mode",
-    "viewPlayground": "Markdown Playground"
-  },
-  "labels": {
-    "allRightsReserved": "All rights reserved."
-  }
+	"meta": {
+		"title": "João Vitor de Jesus Oliveira - Software Developer",
+		"description": "Junior Software Developer with experience in PHP, Laravel, Django, Python, Docker, and REST APIs. Professional portfolio and resume."
+	},
+	"sections": {
+		"summary": "Professional Summary",
+		"skills": "Technical Skills",
+		"experience": "Professional Experience",
+		"education": "Education & Certifications"
+	},
+	"actions": {
+		"downloadPdf": "Download PDF",
+		"switchLang": "Português",
+		"lightMode": "Light Mode",
+		"darkMode": "Dark Mode"
+	},
+	"labels": {
+		"allRightsReserved": "All rights reserved."
+	}
 }

@@ -13,11 +13,11 @@ import { App } from "@/src/pages/App";
 
 const elem = document.getElementById("root")!;
 const app = (
-  <StrictMode>
-    <PortfolioProvider>
-      <App />
-    </PortfolioProvider>
-  </StrictMode>
+	<StrictMode>
+		<PortfolioProvider>
+			<App />
+		</PortfolioProvider>
+	</StrictMode>
 );
 
 // https://bun.com/docs/bundler/hot-reloading#import-meta-hot-data

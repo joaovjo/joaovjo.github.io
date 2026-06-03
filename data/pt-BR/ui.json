@@ -1,22 +1,21 @@
 {
-  "meta": {
-    "title": "João Vitor de Jesus Oliveira - Desenvolvedor de Software",
-    "description": "Desenvolvedor de Software Jr. com experiência em PHP, Laravel, Django, Python, Docker e APIs REST. Portfólio e currículo profissional."
-  },
-  "sections": {
-    "summary": "Resumo Profissional",
-    "skills": "Competências Técnicas",
-    "experience": "Experiência Profissional",
-    "education": "Formação & Certificações"
-  },
-  "actions": {
-    "downloadPdf": "Baixar PDF",
-    "switchLang": "English",
-    "lightMode": "Modo Claro",
-    "darkMode": "Modo Escuro",
-    "viewPlayground": "Playground Markdown"
-  },
-  "labels": {
-    "allRightsReserved": "Todos os direitos reservados."
-  }
+	"meta": {
+		"title": "João Vitor de Jesus Oliveira - Desenvolvedor de Software",
+		"description": "Desenvolvedor de Software Jr. com experiência em PHP, Laravel, Django, Python, Docker e APIs REST. Portfólio e currículo profissional."
+	},
+	"sections": {
+		"summary": "Resumo Profissional",
+		"skills": "Competências Técnicas",
+		"experience": "Experiência Profissional",
+		"education": "Formação & Certificações"
+	},
+	"actions": {
+		"downloadPdf": "Baixar PDF",
+		"switchLang": "English",
+		"lightMode": "Modo Claro",
+		"darkMode": "Modo Escuro"
+	},
+	"labels": {
+		"allRightsReserved": "Todos os direitos reservados."
+	}
 }
