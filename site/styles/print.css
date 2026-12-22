@@ -1,0 +1,188 @@
+@layer print {
+	@page {
+		size: A4;
+		margin: 12mm;
+	}
+
+	@media print {
+		:root,
+		[data-theme="dark"],
+		[data-theme="light"] {
+			color-scheme: light;
+			--color-canvas: #ffffff;
+			--color-surface: #ffffff;
+			--color-elevated: #ffffff;
+			--color-control: #f4f4f4;
+			--color-text: #111111;
+			--color-text-secondary: #2f2f2f;
+			--color-text-muted: #525252;
+			--color-border: #cccccc;
+			--color-border-strong: #888888;
+			--color-accent: #111111;
+		}
+
+		html,
+		body,
+		.site-shell {
+			background: #ffffff !important;
+			color: #111111 !important;
+			min-height: 0 !important;
+			font-size: 9.5pt;
+			line-height: 1.42;
+		}
+
+		/* Hide screen chrome, controls & motion elements */
+		.skip-link,
+		.site-header,
+		.floating-nav,
+		.page-ambient-stage,
+		.theme-dropdown,
+		.theme-switcher,
+		.hero-webgl-canvas,
+		.hero-backdrop-svg,
+		.site-footer,
+		.reading-progress,
+		.cv-actions,
+		.cv-contact-strip,
+		.cv-sidebar-head,
+		.cv-sidebar-identity,
+		.mobile-nav-dialog,
+		.btn,
+		.icon-btn,
+		.timeline-track,
+		.timeline-dot,
+		.sr-only {
+			display: none !important;
+		}
+
+		/* Print-only clean A4 header */
+		.cv-print-header {
+			display: flex !important;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 6mm;
+			padding-block-end: 4mm;
+			margin-block-end: 4mm;
+			border-block-end: 1pt solid #111111;
+		}
+
+		.cv-print-avatar {
+			width: 48px;
+			height: 48px;
+			border-radius: 50%;
+			object-fit: cover;
+			object-position: 50% 24%;
+			flex-shrink: 0;
+			border: 1px solid #d0d5dd;
+			display: block;
+		}
+
+		.cv-print-identity {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+
+		.cv-print-name {
+			font-size: 18pt;
+			font-weight: 600;
+			line-height: 1.15;
+			color: #111111;
+		}
+
+		.cv-print-role {
+			font-size: 9.5pt;
+			color: #2f2f2f;
+			margin-block-start: 1mm;
+		}
+
+		.cv-print-contacts {
+			text-align: end;
+			font-family: var(--font-mono);
+			font-size: 8pt;
+			line-height: 1.45;
+			color: #2f2f2f;
+		}
+
+		/* Collapse 2-column sticky layout into clean linear A4 flow */
+		.cv-layout {
+			display: block !important;
+			max-width: none !important;
+			padding: 0 !important;
+		}
+
+		.cv-sidebar {
+			position: static !important;
+			gap: 4mm;
+			margin-block-end: 5mm;
+		}
+
+		.cv-main {
+			gap: 5mm;
+		}
+
+		.timeline-list {
+			padding-inline-start: 0 !important;
+			gap: 4mm;
+		}
+
+		.tech-card,
+		.degree-card,
+		.skill-group,
+		.previous-row {
+			border: 0 !important;
+			padding: 0 !important;
+			background: transparent !important;
+			break-inside: avoid;
+			page-break-inside: avoid;
+		}
+
+		.skills-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+			gap: 4mm;
+		}
+
+		.details-panel {
+			border: 0 !important;
+			background: transparent !important;
+			margin-block-start: 3mm;
+		}
+
+		.details-panel > summary {
+			padding: 0 0 2mm 0 !important;
+			font-weight: 600;
+			border-block-end: 0.5pt solid #cccccc !important;
+		}
+
+		.details-panel > summary svg {
+			display: none !important;
+		}
+
+		.details-panel > :not(summary) {
+			display: block !important;
+		}
+
+		.details-body {
+			padding: 2mm 0 0 0 !important;
+		}
+
+		.stack-tag {
+			border: 0.5pt solid #bbbbbb;
+			background: #ffffff;
+			color: #2f2f2f;
+			font-size: 8pt;
+			padding: 1pt 4pt;
+		}
+
+		html.js [data-reveal] {
+			visibility: visible !important;
+			opacity: 1 !important;
+			transform: none !important;
+		}
+
+		a {
+			color: #111111 !important;
+			text-decoration: none !important;
+		}
+	}
+}

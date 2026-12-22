@@ -30,25 +30,14 @@ jobs:
       - name: Install dependencies
         run: bun install
 
-      - name: Compile Tailwind CSS
-        run: bunx @tailwindcss/cli -i src/global.css -o src/compiled.css --minify
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test
+        run: bun test
 
       - name: Build static site
-        run: |
-          # Build HTML pages with Bun bundler (bundles JS, CSS, and assets)
-          bun build src/pages/index.html --outdir=dist --minify
-
-          # Copy data files
-          cp -r data dist/
-
-          # Copy CNAME for custom domain
-          cp CNAME dist/
-
-          # Rename en folder structure
-          if [ -f dist/pages/index.html ]; then
-            mv dist/pages/index.html dist/
-          fi
-          rm -rf dist/pages 2>/dev/null || true
+        run: bun run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

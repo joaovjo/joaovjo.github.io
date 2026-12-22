@@ -7,13 +7,6 @@ degrees:
     type: "higher"
     status: "Completed"
 
-  - course: "Postgraduate in Software Engineering"
-    institution: "To be defined"
-    period: "2025 - Planned"
-    periodStart: "2025"
-    type: "postgraduate"
-    status: "Planned"
-
   - course: "Technical Degree in Systems Development"
     institution: "ETEC Fernando Prestes"
     period: "2021 - 2022"
