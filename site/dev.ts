@@ -1,100 +1,141 @@
 import { watch } from "node:fs";
-import { extname, join, normalize, resolve } from "node:path";
-import { buildSite } from "./build.ts";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
+import { type BuildOutput, buildSite, renderPage } from "./build.ts";
+import { matchRoute } from "./routes.ts";
+
+const gzipAsync = promisify(gzip);
 
 const previewMode = process.argv.includes("--preview");
 const port = Number(process.env.PORT ?? 3000);
-const outDir = resolve(process.cwd(), "dist");
+const root = process.cwd();
+const outDir = resolve(join(root, previewMode ? "dist" : ".dev-dist"));
 
-const MIME_TYPES: Record<string, string> = {
-	".html": "text/html; charset=utf-8",
-	".css": "text/css; charset=utf-8",
-	".js": "application/javascript; charset=utf-8",
-	".mjs": "application/javascript; charset=utf-8",
-	".json": "application/json; charset=utf-8",
-	".xml": "application/xml; charset=utf-8",
-	".txt": "text/plain; charset=utf-8",
-	".svg": "image/svg+xml",
-	".png": "image/png",
-	".jpg": "image/jpeg",
-	".jpeg": "image/jpeg",
-	".webp": "image/webp",
-	".ico": "image/x-icon",
-	".woff2": "font/woff2",
-};
-
-const reloadClients = new Set<ReadableStreamDefaultController<Uint8Array>>();
+let state: BuildOutput | null = null;
+let building: Promise<void> | null = null;
+const clients = new Set<ReadableStreamDefaultController<Uint8Array>>();
 const encoder = new TextEncoder();
+
+const TEXT_TYPES = /\.(html|js|mjs|css|json|xml|txt|svg|map)$/i;
+
+/** Responds with gzip when the client accepts it, like the production host. */
+async function compressible(
+	request: Request,
+	body: string | Uint8Array,
+	headers: Record<string, string>,
+): Promise<Response> {
+	const accept = request.headers.get("accept-encoding") ?? "";
+	if (!accept.includes("gzip"))
+		return new Response(body as BodyInit, { headers });
+	const bytes = typeof body === "string" ? encoder.encode(body) : body;
+	const compressed = await gzipAsync(bytes);
+	return new Response(new Uint8Array(compressed), {
+		headers: {
+			...headers,
+			"Content-Encoding": "gzip",
+			Vary: "Accept-Encoding",
+		},
+	});
+}
+
+async function serveAsset(request: Request, path: string): Promise<Response> {
+	const file = Bun.file(path);
+	if (!(await file.exists())) return new Response("Not found", { status: 404 });
+	const cache = { "Cache-Control": "public, max-age=31536000, immutable" };
+	if (!TEXT_TYPES.test(path)) return new Response(file, { headers: cache });
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	return compressible(request, bytes, {
+		"Content-Type": file.type,
+		...cache,
+	});
+}
 
 function broadcastReload(): void {
 	const payload = encoder.encode("data: reload\n\n");
-	for (const controller of reloadClients) {
+	for (const controller of clients) {
 		try {
 			controller.enqueue(payload);
 		} catch {
-			reloadClients.delete(controller);
+			clients.delete(controller);
 		}
 	}
 }
 
-const LIVE_RELOAD_SNIPPET = `<script>(() => {
-	const es = new EventSource("/__reload");
-	es.onmessage = () => location.reload();
-})();</script>`;
-
-function injectLiveReload(html: string): string {
-	if (previewMode) return html;
-	if (html.includes("</body>")) {
-		return html.replace("</body>", `${LIVE_RELOAD_SNIPPET}</body>`);
-	}
-	return `${html}${LIVE_RELOAD_SNIPPET}`;
+async function rebuild(): Promise<void> {
+	if (building) return building;
+	building = (async () => {
+		state = await buildSite({ outDir, devMode: !previewMode });
+	})()
+		.catch((error: unknown) => {
+			console.error("[dev] build failed:", error);
+		})
+		.finally(() => {
+			building = null;
+		});
+	return building;
 }
 
-async function resolveStaticFile(pathname: string): Promise<string | null> {
-	const decoded = decodeURIComponent(pathname);
-	const safeRelative = normalize(decoded)
-		.replace(/^(\.\.(\/|\\|$))+/, "")
-		.replace(/^[/\\]+/, "");
+await rebuild();
 
-	const candidates = safeRelative
-		? [join(outDir, safeRelative), join(outDir, safeRelative, "index.html")]
-		: [join(outDir, "index.html")];
-
-	for (const candidate of candidates) {
-		if (!candidate.startsWith(outDir)) continue;
-		const file = Bun.file(candidate);
-		if ((await file.exists()) && file.size >= 0) {
+if (!previewMode) {
+	const keepAlive = setInterval(() => {
+		const ping = encoder.encode(": ping\n\n");
+		for (const controller of clients) {
 			try {
-				await file.slice(0, 1).arrayBuffer();
-				return candidate;
+				controller.enqueue(ping);
 			} catch {
-				// Path is likely a directory; continue checking next candidate.
+				clients.delete(controller);
 			}
 		}
+	}, 15000);
+	keepAlive.unref?.();
+	let timer: ReturnType<typeof setTimeout> | null = null;
+	let watcher: ReturnType<typeof watch> | null = null;
+	try {
+		watcher = watch(
+			root,
+			{ recursive: true },
+			(_event: string, filename: string | Buffer | null) => {
+				const name = String(filename ?? "");
+				if (
+					!name.startsWith("site") &&
+					!name.startsWith("data") &&
+					!name.startsWith("content")
+				) {
+					return;
+				}
+				if (name.includes("node_modules")) return;
+				if (timer) clearTimeout(timer);
+				timer = setTimeout(async () => {
+					await rebuild();
+					broadcastReload();
+				}, 140);
+			},
+		);
+	} catch (error) {
+		console.error("[dev] file watching unavailable:", error);
 	}
-	return null;
+	process.on("SIGINT", () => watcher?.close());
 }
-
-await buildSite({ outDir, devMode: !previewMode });
 
 const server = Bun.serve({
 	port,
-	async fetch(req) {
-		const url = new URL(req.url);
+	idleTimeout: 0,
+	async fetch(request) {
+		const url = new URL(request.url);
+		const pathname = url.pathname;
 
-		if (!previewMode && url.pathname === "/__reload") {
-			let clientController: ReadableStreamDefaultController<Uint8Array> | null =
-				null;
+		if (!previewMode && pathname === "/__reload") {
+			let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
 			const stream = new ReadableStream<Uint8Array>({
-				start(controller) {
-					clientController = controller;
-					reloadClients.add(controller);
-					controller.enqueue(encoder.encode(": connected\n\n"));
+				start(c) {
+					controller = c;
+					clients.add(c);
+					c.enqueue(encoder.encode("retry: 500\n\n"));
 				},
 				cancel() {
-					if (clientController) {
-						reloadClients.delete(clientController);
-					}
+					if (controller) clients.delete(controller);
 				},
 			});
 			return new Response(stream, {
@@ -106,80 +147,44 @@ const server = Bun.serve({
 			});
 		}
 
-		const resolvedPath = await resolveStaticFile(url.pathname);
-		if (resolvedPath) {
-			const ext = extname(resolvedPath).toLowerCase();
-			const contentType = MIME_TYPES[ext] ?? "application/octet-stream";
-			const file = Bun.file(resolvedPath);
-			if (!previewMode && ext === ".html") {
-				const html = injectLiveReload(await file.text());
-				return new Response(html, {
-					headers: { "Content-Type": contentType },
-				});
+		if (pathname.startsWith("/assets/")) {
+			return serveAsset(request, join(outDir, pathname));
+		}
+
+		if (building) await building;
+
+		if (previewMode) {
+			const asIndex = pathname.endsWith("/")
+				? `${pathname}index.html`
+				: pathname;
+			const candidates = [asIndex, `${asIndex}/index.html`, pathname];
+			for (const candidate of candidates) {
+				const file = Bun.file(join(outDir, candidate));
+				if (await file.exists())
+					return serveAsset(request, join(outDir, candidate));
 			}
-			return new Response(file, {
-				headers: { "Content-Type": contentType },
-			});
+			const notFound = Bun.file(join(outDir, "404.html"));
+			return compressible(
+				request,
+				new Uint8Array(await notFound.arrayBuffer()),
+				{ "Content-Type": "text/html; charset=utf-8" },
+			);
 		}
 
-		const notFoundFile = Bun.file(join(outDir, "404.html"));
-		if (await notFoundFile.exists()) {
-			const html = previewMode
-				? await notFoundFile.text()
-				: injectLiveReload(await notFoundFile.text());
-			return new Response(html, {
-				status: 404,
-				headers: { "Content-Type": "text/html; charset=utf-8" },
-			});
-		}
-
-		return new Response("Not Found", { status: 404 });
+		if (!state) return new Response("Build unavailable", { status: 503 });
+		const match = matchRoute(pathname);
+		const html = renderPage(match, state.project, {
+			cssText: state.cssText,
+			jsHref: state.jsHref,
+			devMode: true,
+		});
+		return compressible(request, html, {
+			"Content-Type": "text/html; charset=utf-8",
+			"Cache-Control": "no-store",
+		});
 	},
 });
 
 console.log(
 	`${previewMode ? "Preview" : "Dev"} server running at http://localhost:${server.port}/`,
 );
-
-if (!previewMode) {
-	let timer: ReturnType<typeof setTimeout> | null = null;
-	let building = false;
-	let pendingRebuild = false;
-
-	const runRebuild = async () => {
-		if (building) {
-			pendingRebuild = true;
-			return;
-		}
-		building = true;
-		try {
-			const started = performance.now();
-			await buildSite({ outDir, devMode: true });
-			console.log(`Rebuilt in ${Math.round(performance.now() - started)}ms`);
-			broadcastReload();
-		} catch (error) {
-			console.error("Rebuild failed:", error);
-		} finally {
-			building = false;
-			if (pendingRebuild) {
-				pendingRebuild = false;
-				void runRebuild();
-			}
-		}
-	};
-
-	const scheduleRebuild = () => {
-		if (timer) clearTimeout(timer);
-		timer = setTimeout(() => {
-			void runRebuild();
-		}, 120);
-	};
-
-	for (const dir of ["site", "data", "content"]) {
-		try {
-			watch(resolve(process.cwd(), dir), { recursive: true }, scheduleRebuild);
-		} catch (error) {
-			console.warn(`Could not watch "${dir}":`, error);
-		}
-	}
-}

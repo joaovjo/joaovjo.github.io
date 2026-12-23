@@ -1,18 +1,20 @@
 # João Vitor de Jesus Oliveira — Site Pessoal
 
-Site estático bilíngue (PT-BR e EN) construído com **Bun SSG**, **TypeScript**, **CSS em camadas nativo** e **interatividade progressiva** com **GSAP**, **Lenis** e **Three.js GLSL** (carregado sob demanda via code splitting apenas na Home).
+Site estático bilíngue (PT-BR e EN) construído com **Bun** + **React 19**, **Tailwind CSS v4**, **Motion** e **vGPU** (WebGPU).
 
 - Produção: [https://joaovjo.com.br](https://joaovjo.com.br)
 
 ## Arquitetura
 
-- **Gerador estático (`site/build.ts`)**: carrega YAML via `Bun.YAML.parse`, processa artigos Markdown via `Bun.markdown.html`, empacota `site/client/main.ts` com `splitting: true` (`app.js` + `chunk-*.js`) e `site/styles/main.css`, copia `site/assets/` e emite HTML semântico em `dist/`.
+- **SSG com React 19 (`site/build.ts`)**: cada rota é renderizada no build com `renderToString` e hidratada no cliente (`hydrateRoot`). Os dados da página viajam junto no documento (`#__APP_DATA__`), então a hidratação reconstrói exatamente a mesma árvore.
+- **Bundler**: `Bun.build` com `splitting` e `minify`, plugin oficial `bun-plugin-tailwind`. O CSS do Tailwind é gerado a partir de `site/styles.css` e **inlined no `<head>`** de cada página (nenhum CSS de componente separado; tudo é utilitário inline no JSX).
+- **Dev server (`site/dev.ts`)**: SSR por requisição, rebuild em watch, live reload via SSE e `--preview` para servir o build de produção. Respostas comprimidas com gzip.
 - **Rotas**:
   - PT-BR: `/`, `/portfolio/`, `/blog/`, `/cv/`
   - EN: `/en/`, `/en/portfolio/`, `/en/blog/`, `/en/cv/`
   - SEO / feeds: `/sitemap.xml`, `/robots.txt`, `/rss.xml`, `/en/rss.xml`, `/404.html`
-- **Design System (`site/styles/`)**: CSS puro organizado com `@layer`, variáveis semânticas de tema escuro/claro, tipografia `Instrument Sans` + `IBM Plex Mono`, estilos de impressão A4 para o currículo e respeito a `prefers-reduced-motion`.
-- **Interatividade (`site/client/`)**: tema escuro/claro, scroll suave com Lenis, narrativa de scroll com GSAP/ScrollTrigger, cena Hero em shader WebGL/GLSL procedural puro ("Async Fibers", sem foto pesada) em Three.js com fallback SVG estático e carregamento sob demanda apenas na Home, abas do inspetor de sistemas, filtro por 4 categorias no portfólio, cópia de e-mail e menu mobile acessível (`<dialog>`).
+- **Design system (`site/styles.css`)**: único arquivo CSS, contendo apenas `@import "tailwindcss"`, os tokens do tema em `@theme` (cores claro/escuro/alto contraste, tipografia, espaçamento, raios, motion) e a base mínima. Todo o restante é utilitário Tailwind no JSX.
+- **Interatividade (`site/app/`)**: componentes React com Motion para reveals e magnetismo, Lenis para smooth scroll, abas do inspetor de sistemas, filtro do portfólio, cópia de e-mail, troca de tema (sistema/claro/escuro), menu mobile em `<dialog>` e o backdrop do hero em shader WebGPU via vGPU, carregado sob demanda e pausado fora da tela (fallback SVG estático, respeitando `prefers-reduced-motion`).
 
 ## Estrutura
 
@@ -23,17 +25,24 @@ Site estático bilíngue (PT-BR e EN) construído com **Bun SSG**, **TypeScript*
 ├── site/
 │   ├── build.ts                   # Build estático -> dist/
 │   ├── dev.ts                     # Servidor local com live reload (--preview sem watcher)
+│   ├── routes.ts                  # Resolução de rotas e caminhos de saída
+│   ├── styles.css                 # Entrada Tailwind v4 (@theme + base mínima)
 │   ├── core/                      # Tipos, copy, loader YAML, Markdown e feeds/JSON-LD
-│   ├── templates/                 # Templates HTML em TypeScript
-│   ├── styles/                    # Folhas CSS organizadas em camadas
-│   └── client/                    # Interações progressivas em TS vanilla
+│   └── app/
+│       ├── app.tsx                # Shell do app e roteamento de páginas
+│       ├── root.tsx               # Documento <html>, head/SEO e bootstrap
+│       ├── entry.client.tsx       # Ponto de hidratação
+│       ├── routes/                # Páginas React (home, portfolio, blog, cv, 404)
+│       ├── components/            # Header, footer, ícones, avatar, diagramas, UI
+│       ├── motion/                # Primitivas Motion (reveal, magnetic, scroll, Lenis)
+│       └── hero/                  # Backdrop WebGPU (vGPU) com fallback
 └── tests/                         # Testes automatizados com bun:test
 ```
 
 ## Comandos
 
 ```bash
-bun install          # Instala dependências de desenvolvimento
+bun install          # Instala dependências
 bun run dev          # Servidor de desenvolvimento com rebuild + live reload
 bun run build        # Gera o site estático em dist/
 bun run preview      # Serve dist/ localmente sem watcher
