@@ -5,8 +5,6 @@ import { cn } from "../utils/cn.ts";
 
 const BAND_COUNT = 26;
 const BAND_STRIDE = 5;
-const BAND_SCALE = 920;
-const BAND_STEP = 0.052;
 
 /** Same distribution as the shader's former hash, now computed once on the CPU. */
 function fiberHash(n: number): number {
@@ -61,8 +59,21 @@ export function AmbientBackdrop({
 				});
 				const seed = Math.random() * 997;
 				const initialTime = 12 + Math.random() * 120;
+
+				// With no scroll parallax the band set is fixed: compute its
+				// pseudo-random values once on the CPU instead of calling sin()
+				// 4x per band per pixel on the GPU.
 				const bandValues = new Float32Array(BAND_COUNT * BAND_STRIDE);
-				let lastBaseIndex = Number.NaN;
+				const baseIndex = -2;
+				for (let i = 0; i < BAND_COUNT; i += 1) {
+					const ks = baseIndex + i + seed;
+					const offset = i * BAND_STRIDE;
+					bandValues[offset] = fiberHash(ks * 1.13 + 1.0);
+					bandValues[offset + 1] = fiberHash(ks * 1.37 + 23.0);
+					bandValues[offset + 2] = fiberHash(ks * 1.71 + 57.0);
+					bandValues[offset + 3] = fiberHash(ks * 1.97 + 91.0);
+					bandValues[offset + 4] = fiberHash(ks * 2.31 + 11.0);
+				}
 
 				const globals = uniforms(context, {
 					uResX: 1,
@@ -70,8 +81,6 @@ export function AmbientBackdrop({
 					uPointerX: 0.75,
 					uPointerY: 0.5,
 					uPointerActive: 0,
-					uScrollY: 0,
-					uDocHeight: 1,
 					uMode: mode === "subtle" ? 0.42 : 1,
 					uTheme: document.documentElement.dataset.theme === "light" ? 1 : 0,
 					uSeed: seed,
@@ -107,39 +116,13 @@ export function AmbientBackdrop({
 						document.documentElement.dataset.theme === "light" ? 1 : 0;
 					themeValue += (themeTarget - themeValue) * 0.06;
 					const now = performance.now();
-					const scrollY = window.scrollY || 0;
 					globals.set({
 						uTime: initialTime + (now - startTime) * 0.001,
 						uPointerX: pointerX,
 						uPointerY: pointerY,
 						uPointerActive: pointerActive,
-						uScrollY: scrollY,
-						uDocHeight: Math.max(
-							document.documentElement.scrollHeight,
-							window.innerHeight,
-							1,
-						),
 						uTheme: themeValue,
 					});
-
-					// Per-band pseudo-random values only change when scrolling
-					// crosses a band boundary: compute them on the CPU instead of
-					// calling sin() 4x per band per pixel on the GPU.
-					const baseIndex =
-						Math.floor((scrollY * 0.85) / BAND_SCALE / BAND_STEP) - 2;
-					if (baseIndex !== lastBaseIndex) {
-						lastBaseIndex = baseIndex;
-						for (let i = 0; i < BAND_COUNT; i += 1) {
-							const ks = baseIndex + i + seed;
-							const offset = i * BAND_STRIDE;
-							bandValues[offset] = fiberHash(ks * 1.13 + 1.0);
-							bandValues[offset + 1] = fiberHash(ks * 1.37 + 23.0);
-							bandValues[offset + 2] = fiberHash(ks * 1.71 + 57.0);
-							bandValues[offset + 3] = fiberHash(ks * 1.97 + 91.0);
-							bandValues[offset + 4] = fiberHash(ks * 2.31 + 11.0);
-						}
-						globals.set({ uBands: bandValues });
-					}
 				};
 
 				let loop: { stop: () => void } | null = null;
@@ -199,16 +182,12 @@ export function AmbientBackdrop({
 				window.addEventListener("pointermove", onPointerMove, {
 					passive: true,
 				});
-				window.addEventListener("scroll", markInteraction, {
-					passive: true,
-				});
 				document.addEventListener("pointerleave", onPointerLeave);
 				document.addEventListener("visibilitychange", onVisibility);
 
 				if (cancelled) {
 					observer.disconnect();
 					window.removeEventListener("pointermove", onPointerMove);
-					window.removeEventListener("scroll", markInteraction);
 					document.removeEventListener("pointerleave", onPointerLeave);
 					document.removeEventListener("visibilitychange", onVisibility);
 					context.dispose();
@@ -222,7 +201,6 @@ export function AmbientBackdrop({
 					stop();
 					observer.disconnect();
 					window.removeEventListener("pointermove", onPointerMove);
-					window.removeEventListener("scroll", markInteraction);
 					document.removeEventListener("pointerleave", onPointerLeave);
 					document.removeEventListener("visibilitychange", onVisibility);
 					context.dispose();
@@ -261,8 +239,6 @@ struct Globals {
 	uPointerX: f32,
 	uPointerY: f32,
 	uPointerActive: f32,
-	uScrollY: f32,
-	uDocHeight: f32,
 	uMode: f32,
 	uTheme: f32,
 	uSeed: f32,
@@ -279,8 +255,7 @@ fn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
 	let tLight = clamp(globals.uTheme, 0.0, 1.0);
 	let modeScale = clamp(globals.uMode, 0.25, 1.0);
 
-	let maxScroll = max(globals.uDocHeight - globals.uResY, 1.0);
-	let s = clamp(globals.uScrollY / maxScroll, 0.0, 1.0);
+	let s = 0.0;
 
 	let darkBg = vec3f(0.03529, 0.04314, 0.06275);
 	let darkFiberFar = vec3f(0.48627, 0.52549, 0.60784);
@@ -313,7 +288,7 @@ fn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
 
 	let bandScale = 920.0;
 	let stepSize = 0.052;
-	let worldTop = (globals.uScrollY * 0.85) / bandScale;
+	let worldTop = 0.0;
 	let viewSpanWorld = globals.uResY / bandScale;
 	let baseIndex = floor(worldTop / stepSize) - 2.0;
 
