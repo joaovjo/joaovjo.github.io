@@ -3,6 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { effect, frameLoop, init, surface, uniforms } from "vgpu";
 import { cn } from "../utils/cn.ts";
 
+const BAND_COUNT = 26;
+const BAND_STRIDE = 5;
+const BAND_SCALE = 920;
+const BAND_STEP = 0.052;
+
+/** Same distribution as the shader's former hash, now computed once on the CPU. */
+function fiberHash(n: number): number {
+	const value = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+	return value - Math.floor(value);
+}
+
 /**
  * Fullscreen ambient fiber shader on WebGPU (vGPU). It replaces the former
  * three.js/WebGL renderer: same visual language, a fraction of the weight.
@@ -43,9 +54,16 @@ export function AmbientBackdrop({
 
 				const surf = surface(context, canvas, {
 					autoResize: true,
-					dpr: Math.min(window.devicePixelRatio || 1, 1.5),
+					// Supersampling beyond 1x is invisible for a soft ambient
+					// gradient and costs pixels quadratically.
+					dpr: Math.min(window.devicePixelRatio || 1, 1),
 					alphaMode: "opaque",
 				});
+				const seed = Math.random() * 997;
+				const initialTime = 12 + Math.random() * 120;
+				const bandValues = new Float32Array(BAND_COUNT * BAND_STRIDE);
+				let lastBaseIndex = Number.NaN;
+
 				const globals = uniforms(context, {
 					uResX: 1,
 					uResY: 1,
@@ -56,8 +74,9 @@ export function AmbientBackdrop({
 					uDocHeight: 1,
 					uMode: mode === "subtle" ? 0.42 : 1,
 					uTheme: document.documentElement.dataset.theme === "light" ? 1 : 0,
-					uSeed: Math.random() * 997,
-					uTime: 12 + Math.random() * 120,
+					uSeed: seed,
+					uTime: initialTime,
+					uBands: bandValues,
 				});
 				const fx = effect(context, prepareShader(FIBER_WGSL));
 				fx.set({ globals });
@@ -79,7 +98,6 @@ export function AmbientBackdrop({
 				let themeValue =
 					document.documentElement.dataset.theme === "light" ? 1 : 0;
 				const startTime = performance.now();
-				const initialTime = 12 + Math.random() * 120;
 
 				const update = (): void => {
 					pointerX += (targetPointerX - pointerX) * 0.1;
@@ -89,12 +107,13 @@ export function AmbientBackdrop({
 						document.documentElement.dataset.theme === "light" ? 1 : 0;
 					themeValue += (themeTarget - themeValue) * 0.06;
 					const now = performance.now();
+					const scrollY = window.scrollY || 0;
 					globals.set({
 						uTime: initialTime + (now - startTime) * 0.001,
 						uPointerX: pointerX,
 						uPointerY: pointerY,
 						uPointerActive: pointerActive,
-						uScrollY: window.scrollY || 0,
+						uScrollY: scrollY,
 						uDocHeight: Math.max(
 							document.documentElement.scrollHeight,
 							window.innerHeight,
@@ -102,19 +121,48 @@ export function AmbientBackdrop({
 						),
 						uTheme: themeValue,
 					});
+
+					// Per-band pseudo-random values only change when scrolling
+					// crosses a band boundary: compute them on the CPU instead of
+					// calling sin() 4x per band per pixel on the GPU.
+					const baseIndex =
+						Math.floor((scrollY * 0.85) / BAND_SCALE / BAND_STEP) - 2;
+					if (baseIndex !== lastBaseIndex) {
+						lastBaseIndex = baseIndex;
+						for (let i = 0; i < BAND_COUNT; i += 1) {
+							const ks = baseIndex + i + seed;
+							const offset = i * BAND_STRIDE;
+							bandValues[offset] = fiberHash(ks * 1.13 + 1.0);
+							bandValues[offset + 1] = fiberHash(ks * 1.37 + 23.0);
+							bandValues[offset + 2] = fiberHash(ks * 1.71 + 57.0);
+							bandValues[offset + 3] = fiberHash(ks * 1.97 + 91.0);
+							bandValues[offset + 4] = fiberHash(ks * 2.31 + 11.0);
+						}
+						globals.set({ uBands: bandValues });
+					}
 				};
 
 				let loop: { stop: () => void } | null = null;
+				let lastInteraction = performance.now();
+				let tickCount = 0;
+				const markInteraction = (): void => {
+					lastInteraction = performance.now();
+				};
 				const start = (): void => {
 					if (loop) return;
 					loop = frameLoop(
 						context,
 						(frame) => {
-							if (document.hidden) return;
+							if (document.hidden || !document.hasFocus()) return;
+							// Idle pages drop to a third of the frame rate: the
+							// waves move slowly enough that this is invisible.
+							const idle = performance.now() - lastInteraction > 4000;
+							tickCount += 1;
+							if (idle && tickCount % 3 !== 0) return;
 							update();
 							frame.pass(surf, fx);
 						},
-						{ fps: 30 },
+						{ fps: mode === "hero" ? 24 : 12 },
 					);
 				};
 				const stop = (): void => {
@@ -133,6 +181,7 @@ export function AmbientBackdrop({
 
 				const onPointerMove = (event: PointerEvent): void => {
 					if (event.pointerType === "touch") return;
+					markInteraction();
 					const rect = canvas.getBoundingClientRect();
 					if (rect.width <= 0 || rect.height <= 0) return;
 					targetPointerX = (event.clientX - rect.left) / rect.width;
@@ -150,12 +199,16 @@ export function AmbientBackdrop({
 				window.addEventListener("pointermove", onPointerMove, {
 					passive: true,
 				});
+				window.addEventListener("scroll", markInteraction, {
+					passive: true,
+				});
 				document.addEventListener("pointerleave", onPointerLeave);
 				document.addEventListener("visibilitychange", onVisibility);
 
 				if (cancelled) {
 					observer.disconnect();
 					window.removeEventListener("pointermove", onPointerMove);
+					window.removeEventListener("scroll", markInteraction);
 					document.removeEventListener("pointerleave", onPointerLeave);
 					document.removeEventListener("visibilitychange", onVisibility);
 					context.dispose();
@@ -169,6 +222,7 @@ export function AmbientBackdrop({
 					stop();
 					observer.disconnect();
 					window.removeEventListener("pointermove", onPointerMove);
+					window.removeEventListener("scroll", markInteraction);
 					document.removeEventListener("pointerleave", onPointerLeave);
 					document.removeEventListener("visibilitychange", onVisibility);
 					context.dispose();
@@ -178,7 +232,9 @@ export function AmbientBackdrop({
 			}
 		};
 
-		void setup();
+		void (window.requestIdleCallback
+			? window.requestIdleCallback(() => void setup(), { timeout: 2000 })
+			: setTimeout(() => void setup(), 200));
 
 		return () => {
 			cancelled = true;
@@ -211,13 +267,10 @@ struct Globals {
 	uTheme: f32,
 	uSeed: f32,
 	uTime: f32,
+	uBands: array<f32, 130>,
 };
 
 @group(0) @binding(0) var<uniform> globals: Globals;
-
-fn fiberHash(n: f32) -> f32 {
-	return fract(sin(n * 127.1 + 311.7) * 43758.5453123);
-}
 
 @fragment
 fn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
@@ -279,13 +332,13 @@ fn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
 
 	for (var i = 0; i < VISIBLE_BANDS; i = i + 1) {
 		let k = baseIndex + f32(i);
-		let ks = k + globals.uSeed;
-		let h1 = fiberHash(ks * 1.13 + 1.0);
-		let h2 = fiberHash(ks * 1.37 + 23.0);
-		let h3 = fiberHash(ks * 1.71 + 57.0);
-		let h4 = fiberHash(ks * 1.97 + 91.0);
+		let bandBase = i * 5;
+		let h1 = globals.uBands[bandBase];
+		let h2 = globals.uBands[bandBase + 1];
+		let h3 = globals.uBands[bandBase + 2];
+		let h4 = globals.uBands[bandBase + 3];
 
-		let layerRoll = fiberHash(ks * 2.31 + 11.0);
+		let layerRoll = globals.uBands[bandBase + 4];
 		let layer = select(select(0.0, 0.5, layerRoll < 0.72), 1.0, layerRoll < 0.36);
 
 		let yBaseWorld = (k + fract(globals.uSeed * 0.37)) * stepSize + (h1 - 0.5) * 0.036;
@@ -314,6 +367,13 @@ fn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
 		let yFinalScreen = yCurveScreen + deflect;
 
 		let d = abs(uv.y - yFinalScreen);
+
+		// Far bands contribute nothing perceptible; skip all their pulse,
+		// sync and glow math. Neighbouring pixels usually agree, so the
+		// branch stays coherent within a warp.
+		if (d > 0.035) {
+			continue;
+		}
 
 		let coreWidth = mix(0.00058, 0.00128, layer);
 		let core = 1.0 - smoothstep(coreWidth * 0.3, coreWidth * 2.4, d);
